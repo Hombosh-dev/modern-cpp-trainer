@@ -146,57 +146,77 @@
       {
         id: "pareto",
         title: "Парето 80/20",
-        duration: "3–4 год",
-        summary: "Спершу важкі теми [-4…+2] (Q1, Q4, Q5, Q6, Q7) і 5 кейсів diagnostic.",
+        duration: "4–5 год",
+        summary: "Спершу важкі теми [-4…+2] (Q1, Q4, Q5, Q6, Q7) і 5 кейсів diagnostic, потім решта Q2, Q3, Q9, Q8, Q10.",
         steps: [
-          { id: "p-q1", title: "Q1 Шаблони: конспект + трейсер", tab: "topics", topicId: "Q1", desc: "deduction, fold expressions, лінивий Box." },
-          { id: "p-q4", title: "Q4 ООП: перетворення та override", tab: "topics", topicId: "Q4", desc: "4 із 5 expected diagnostic на іспиті — тут." },
-          { id: "p-q5", title: "Q5 Віртуальні функції: vtable/vptr", tab: "tracer", topicId: "Q5", desc: "Виклики через Base*, ctor/dtor, віртуальний деструктор." },
-          { id: "p-q6", title: "Q6 Час життя та Rule of 5", tab: "tracer", topicId: "Q6", desc: "Порядок ctor/dtor, copy ctor vs assign, Buffer." },
-          { id: "p-q7", title: "Q7 Розумні вказівники", tab: "tracer", topicId: "Q7", desc: "unique/shared/weak, цикли, дійсність observer." },
-          { id: "p-q23", title: "Q2–Q3 Спеціалізація і концепції", tab: "tests", topicId: "Q2", desc: "traits, overload resolution, requires і subsumption." },
-          { id: "p-q9", title: "Q9 Контейнери та vector", tab: "tracer", topicId: "Q9", desc: "size/capacity, clear(), релокація й інвалідація." },
-          { id: "p-q810", title: "Q8, Q10 Словникові типи і Ranges", tab: "rules", topicId: "Q8", desc: "optional/variant/span/string_view, views, модулі." },
+          { id: "p-q1", title: "Q1 Шаблони: deduction, fold, Box", tab: "topics", topicId: "Q1", desc: "[-4…+2] · 3 конспекти, ліниве інстанціювання й трейсер." },
+          { id: "p-q4", title: "Q4 ООП: перетворення та override", tab: "topics", topicId: "Q4", desc: "[-4…+2] · 4 із 5 expected diagnostic на іспиті — тут." },
+          { id: "p-q5", title: "Q5 Віртуальні функції: vtable/vptr", tab: "tracer", topicId: "Q5", desc: "[-4…+2] · Виклики через Base*, default args, вірт. деструктор." },
+          { id: "p-q6", title: "Q6 Час життя та спецметоди", tab: "tracer", topicId: "Q6", desc: "[-4…+2] · Порядок ctor/dtor, copy ctor vs assign, Rule of 5." },
+          { id: "p-q7", title: "Q7 Розумні вказівники", tab: "tracer", topicId: "Q7", desc: "[-4…+2] · unique/shared/weak, цикли, дійсність observer." },
+          { id: "p-q2", title: "Q2 Спеціалізація та перевантаження", tab: "tests", topicId: "Q2", desc: "[-2…+1] · traits, overload resolution, constexpr." },
+          { id: "p-q3", title: "Q3 Концепції (concepts)", tab: "tests", topicId: "Q3", desc: "[-2…+1] · requires, subsumption, Clearable." },
+          { id: "p-q9", title: "Q9 Контейнери та vector", tab: "tracer", topicId: "Q9", desc: "[-2…+1] · size/capacity, clear(), релокація й інвалідація." },
+          { id: "p-q8", title: "Q8 Словникові типи STL", tab: "rules", topicId: "Q8", desc: "[-2…+1] · optional, variant, any, expected, string_view, span." },
+          { id: "p-q10", title: "Q10 Ranges, модулі та рефлексія", tab: "topics", topicId: "Q10", desc: "[-2…+1] · Ліниві views, огляд модулів і C++26 рефлексії." },
           { id: "p-exam", title: "Повний пробник (−30…+15)", tab: "exam", desc: "10 питань на 90/120 хв із самооцінкою." }
         ]
       },
       {
         id: "panic",
         title: "Паніка",
-        duration: "60–90 хв",
-        summary: "Тільки пастки expected diagnostic, бліц-правила і 1 seed на кожну важку тему.",
+        duration: "90 хв",
+        summary: "Бліц-правила й пастки expected diagnostic по всіх 10 темах Q1–Q10.",
         steps: [
-          { id: "pa-rules", title: "Бліц по правилах Q1–Q10", tab: "rules", desc: "Пробігти ключові правила без конспектів." },
-          { id: "pa-q4", title: "Тести Q4 (diagnostic)", tab: "tests", topicId: "Q4", desc: "private upcast, abstract, override." },
-          { id: "pa-q6", title: "Трейсер Q6 (порядок ctor/dtor)", tab: "tracer", topicId: "Q6", desc: "2 seed на папері." },
-          { id: "pa-q7", title: "Трейсер Q7 (smart ptr)", tab: "tracer", topicId: "Q7", desc: "use_count і weak_ptr::lock()." },
-          { id: "pa-q9", title: "Трейсер Q9 (vector)", tab: "tracer", topicId: "Q9", desc: "clear() зберігає capacity." },
-          { id: "pa-mistakes", title: "Повторити «Помилки»", tab: "mistakes", desc: "Закрити штрафні питання." }
+          { id: "pa-q1", title: "Q1 Шаблони: бліц-правила", tab: "rules", topicId: "Q1", desc: "[-4…+2] · Deduction без конверсій, порожній fold, Box." },
+          { id: "pa-q4", title: "Q4 ООП: тести diagnostic", tab: "tests", topicId: "Q4", desc: "[-4…+2] · private upcast, slicing, abstract, override." },
+          { id: "pa-q5", title: "Q5 Віртуальні: 1 seed у трейсері", tab: "tracer", topicId: "Q5", desc: "[-4…+2] · Static vs dynamic binding + вірт. деструктор." },
+          { id: "pa-q6", title: "Q6 Час життя: 1 seed у трейсері", tab: "tracer", topicId: "Q6", desc: "[-4…+2] · Порядок оголошення полів і B y = x." },
+          { id: "pa-q7", title: "Q7 Smart ptr: 1 seed у трейсері", tab: "tracer", topicId: "Q7", desc: "[-4…+2] · observer після move(u) і weak_ptr::lock()." },
+          { id: "pa-q2", title: "Q2 Спеціалізація: бліц-правила", tab: "rules", topicId: "Q2", desc: "[-2…+1] · Повна > часткова > первинний, немає часткової для функцій." },
+          { id: "pa-q3", title: "Q3 Концепції: бліц-правила", tab: "rules", topicId: "Q3", desc: "[-2…+1] · nested requires, compound -> Concept, subsumption." },
+          { id: "pa-q9", title: "Q9 vector: 1 seed у трейсері", tab: "tracer", topicId: "Q9", desc: "[-2…+1] · clear() не звільняє capacity, інвалідація." },
+          { id: "pa-q8", title: "Q8 Словникові типи: бліц-правила", tab: "rules", topicId: "Q8", desc: "[-2…+1] · буфер optional, dangling string_view, span." },
+          { id: "pa-q10", title: "Q10 Ranges/модулі/рефлексія: бліц", tab: "rules", topicId: "Q10", desc: "[-2…+1] · lazy views, ізоляція макросів, compile-time vs RTTI." },
+          { id: "pa-mistakes", title: "Повторити «Помилки»", tab: "mistakes", desc: "Закрити всі штрафні питання перед виходом." }
         ]
       },
       {
         id: "sprint",
-        title: "Спринт 2 дні",
+        title: "Спринт",
         duration: "6–8 год",
-        summary: "Послідовне проходження всіх 10 тем Q1–Q10.",
+        summary: "Послідовне проходження всіх 10 тем від Q1 до Q10 у порядку білета.",
         steps: [
-          { id: "s-1", title: "День 1: Q1–Q3 (шаблони, traits, concepts)", tab: "topics", topicId: "Q1", desc: "Конспекти + тести." },
-          { id: "s-2", title: "День 1: Q4–Q5 (ООП, vtable)", tab: "topics", topicId: "Q4", desc: "Закрити 11 кейсів Q4–Q5." },
-          { id: "s-3", title: "День 2: Q6–Q7 (час життя, smart ptr)", tab: "topics", topicId: "Q6", desc: "Плюс повторити квізи special_members і midterm." },
-          { id: "s-4", title: "День 2: Q8–Q10 (STL, vector, ranges)", tab: "topics", topicId: "Q8", desc: "optional, vector, ranges, модулі, рефлексія." },
-          { id: "s-5", title: "Фінальний пробник 120 хв", tab: "exam", desc: "Усі 10 листків на шкалу −30…+15." }
+          { id: "s-q1", title: "Q1 Шаблони функцій і класів", tab: "topics", topicId: "Q1", desc: "Конспект → 3 генератори Q1 (q1_deduction, q1_fold, q1_box)." },
+          { id: "s-q2", title: "Q2 Спеціалізація та перевантаження", tab: "topics", topicId: "Q2", desc: "Конспект + тести q2_traits і q2_overloads." },
+          { id: "s-q3", title: "Q3 Концепції (concepts)", tab: "topics", topicId: "Q3", desc: "Конспект + тести q3_concepts і q3_clearable." },
+          { id: "s-q4", title: "Q4 ООП та перетворення", tab: "topics", topicId: "Q4", desc: "Конспект + усі 10 кейсів q4_a1..override." },
+          { id: "s-q5", title: "Q5 Віртуальні функції", tab: "topics", topicId: "Q5", desc: "Конспект + трейсер vtable/vptr і default args." },
+          { id: "s-q6", title: "Q6 Час життя та спеціальні методи", tab: "topics", topicId: "Q6", desc: "Конспект + трейсер ctor/dtor і квіз special_members." },
+          { id: "s-q7", title: "Q7 Розумні вказівники", tab: "topics", topicId: "Q7", desc: "Конспект + трейсер unique/shared/weak і цикли." },
+          { id: "s-q8", title: "Q8 Словникові типи STL", tab: "topics", topicId: "Q8", desc: "Конспект + квіз optional, variant, span, mdspan." },
+          { id: "s-q9", title: "Q9 Стандартні контейнери", tab: "topics", topicId: "Q9", desc: "Конспект + трейсер vector і вибір контейнера." },
+          { id: "s-q10", title: "Q10 Ranges, модулі та рефлексія", tab: "topics", topicId: "Q10", desc: "Конспект + трейсер views::filter/transform/take." },
+          { id: "s-exam", title: "Фінальний пробник 120 хв", tab: "exam", desc: "Усі 10 листків на шкалу −30…+15." }
         ]
       },
       {
         id: "max",
         title: "На +12…+15",
         duration: "8+ год",
-        summary: "Кожна відповідь із причиною — жодних втрат за «без пояснення».",
+        summary: "100% точність по кожній темі Q1–Q10 із поясненням «чому» — нуль втрат за «без пояснення».",
         steps: [
-          { id: "m-notes", title: "Чеклісти всіх конспектів Q1–Q10", tab: "topics", topicId: "Q1", desc: "Відмітити кожен пункт." },
-          { id: "m-tests", title: "100% тестів без «Без пояснення»", tab: "tests", desc: "Обґрунтовувати кожну відповідь." },
-          { id: "m-tracer", title: "По 3 seed у кожному з 12 генераторів", tab: "tracer", desc: "Безпомилкове трасування на папері." },
-          { id: "m-exam", title: "Пробник у режимі 90 хв", tab: "exam", desc: "30 хв запасу на перевірку." }
+          { id: "m-q1", title: "Q1 Шаблони: тести + 3 генератори", tab: "tests", topicId: "Q1", desc: "16/16 тестів + порожній pack і explicit instantiation." },
+          { id: "m-q2", title: "Q2 Спеціалізація: тести + трейсер", tab: "tests", topicId: "Q2", desc: "10/10 тестів + 3 seed q2_overload_traits." },
+          { id: "m-q3", title: "Q3 Концепції: тести + трейсер", tab: "tests", topicId: "Q3", desc: "10/10 тестів + 3 seed q3_concepts." },
+          { id: "m-q4", title: "Q4 ООП: тести + трейсер", tab: "tests", topicId: "Q4", desc: "12/12 тестів + 3 seed q4_oop_casts." },
+          { id: "m-q5", title: "Q5 Віртуальні: тести + трейсер", tab: "tests", topicId: "Q5", desc: "10/10 тестів + 3 seed q5_vtable_calls." },
+          { id: "m-q6", title: "Q6 Час життя: тести + трейсер", tab: "tests", topicId: "Q6", desc: "12/12 тестів + 3 seed q6_lifetime_trace." },
+          { id: "m-q7", title: "Q7 Smart ptr: тести + трейсер", tab: "tests", topicId: "Q7", desc: "10/10 тестів + 3 seed q7_smart_ptrs." },
+          { id: "m-q8", title: "Q8 Словникові типи: тести + трейсер", tab: "tests", topicId: "Q8", desc: "10/10 тестів + 3 seed q8_vocab_types." },
+          { id: "m-q9", title: "Q9 Контейнери: тести + трейсер", tab: "tests", topicId: "Q9", desc: "10/10 тестів + 3 seed q9_vector_state." },
+          { id: "m-q10", title: "Q10 Ranges/модулі/рефлексія: тести + трейсер", tab: "tests", topicId: "Q10", desc: "10/10 тестів + 3 seed q10_ranges_pipe." },
+          { id: "m-exam", title: "Пробник у режимі 90 хв", tab: "exam", desc: "30 хв запасу на перевірку всіх 10 листків." }
         ]
       }
     ],

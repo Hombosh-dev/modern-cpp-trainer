@@ -283,17 +283,10 @@
     const el = document.getElementById("hero-stats");
     if (!el) return;
     const mcqOk = DATA.mcqs.filter((q) => state.mcqResults[q.id] === "ok").length;
-    const trOk = Object.values(state.tracerResults).filter((v) => v === "ok").length;
     const errs = mistakeCount();
-    el.innerHTML = `
-      <span>тем <strong>${DATA.loadedTopics.length}/${DATA.TOPICS.length}</strong></span>
-      <span class="sep">·</span>
-      <span>тести <strong>${mcqOk}/${DATA.mcqs.length}</strong></span>
-      <span class="sep">·</span>
-      <span>трейсер <strong>${trOk}</strong></span>
-      <span class="sep">·</span>
-      <span>помилок <strong>${errs}</strong></span>
-    `;
+    el.innerHTML = errs > 0
+      ? `<span><strong>${mcqOk}/${DATA.mcqs.length}</strong> тестів</span><span class="sep">·</span><span><strong>${errs}</strong> помилок</span>`
+      : `<span><strong>${mcqOk}/${DATA.mcqs.length}</strong> тестів</span>`;
   }
 
   function getActivePlan() {
@@ -304,80 +297,43 @@
   function renderOverview() {
     const plan = getActivePlan();
     const nextStep = plan.steps.find((s) => !state.planDone[s.id]);
-    const totalCases = DATA.TOPICS.reduce((acc, t) => acc + t.cases.length, 0);
-    const diagCases = DATA.TOPICS.reduce((acc, t) => acc + t.cases.filter((c) => c.diag).length, 0);
 
     const cards = DATA.TOPICS.map((t) => {
-      const loaded = isLoaded(t.id);
       const tMcqs = DATA.mcqs.filter((q) => q.topicId === t.id);
       const tOk = tMcqs.filter((q) => state.mcqResults[q.id] === "ok").length;
-      const tNotes = DATA.notes.filter((n) => n.topicId === t.id).length;
-      const casesHtml = t.cases.length
-        ? `<div class="case-list">${t.cases
-            .map((c) => `<span class="case-pill${c.diag ? " is-diag" : ""}">${esc(c.name)}${c.diag ? " · diag" : ""}</span>`)
-            .join("")}</div>`
-        : `<span class="xs muted mono">огляд / концептуальні</span>`;
-
       return `
-        <article class="topic-card${loaded ? " is-loaded" : ""}">
+        <button class="topic-card" data-jump-tab="topics" data-jump-topic="${esc(t.id)}">
           <div class="topic-card-head">
-            <span class="topic-id">${esc(t.id)} · [${t.weight.min}…+${t.weight.max}]</span>
-            <span class="pill${loaded ? " pill-ok" : ""}">${loaded ? "активна" : "скоро"}</span>
+            <span class="topic-id">${esc(t.id)}</span>
+            <span class="xs muted mono">[${t.weight.min}…+${t.weight.max}]</span>
           </div>
           <div class="topic-title">${esc(t.title)}</div>
-          <p class="xs muted">${esc(t.subtopics)}</p>
-          ${casesHtml}
-          <div class="row-between small muted mono" style="margin-top:auto; padding-top:4px;">
-            <span>${loaded ? `${tNotes} консп. · ${tOk}/${tMcqs.length} тестів` : esc(t.sources)}</span>
-            ${
-              loaded
-                ? `<button class="btn btn-sm" data-jump-tab="topics" data-jump-topic="${esc(t.id)}">Відкрити</button>`
-                : ""
-            }
-          </div>
-        </article>
+          ${tMcqs.length ? `<div class="xs muted mono" style="margin-top:auto;">${tOk}/${tMcqs.length}</div>` : ""}
+        </button>
       `;
     }).join("");
 
     return `
       <div class="stack">
         <section class="countdown-strip">
-          <div>
-            <div class="xs muted mono">ДО ІСПИТУ · 21.12.2026 10:00</div>
-            <div class="countdown-val" id="countdown-val">${esc(formatCountdown())}</div>
-          </div>
+          <div class="countdown-val" id="countdown-val">${esc(formatCountdown())}</div>
           <div class="kv-strip">
             <span><strong>10</strong> питань</span>
-            <span><strong>−30…+15</strong> балів</span>
+            <span><strong>−30…+15</strong></span>
             <span><strong>90–120</strong> хв</span>
-            <span><strong>${totalCases}</strong> кейсів (${diagCases} diag)</span>
-            <span>папір + ручка</span>
           </div>
         </section>
 
         ${
           nextStep
-            ? `
-          <section class="panel row-between">
-            <div>
-              <div class="xs muted mono">НАСТУПНИЙ КРОК · ${esc(plan.title)}</div>
-              <div style="font-weight:500;">${esc(nextStep.title)}</div>
-            </div>
-            <div class="row">
-              <button class="btn btn-primary btn-sm" data-jump-tab="${esc(nextStep.tab)}" data-jump-topic="${esc(nextStep.topicId || "")}">Перейти</button>
-              <a href="#plan" class="btn btn-sm">Весь план</a>
-            </div>
-          </section>`
+            ? `<button class="next-link" data-jump-tab="${esc(nextStep.tab)}" data-jump-topic="${esc(nextStep.topicId || "")}">
+                <span>Далі: ${esc(nextStep.title)}</span>
+                <span class="muted mono">→</span>
+              </button>`
             : ""
         }
 
-        <section class="stack" style="gap:10px;">
-          <div class="row-between">
-            <h2>Теми іспиту (Q1–Q10)</h2>
-            <span class="xs muted mono">червоні теги = expected diagnostic</span>
-          </div>
-          <div class="card-grid">${cards}</div>
-        </section>
+        <div class="card-grid">${cards}</div>
       </div>
     `;
   }
@@ -390,38 +346,29 @@
 
     return `
       <div class="stack">
-        <div class="filter-bar">
-          ${DATA.STUDY_PLANS.map(
-            (p) =>
-              `<button class="chip${p.id === plan.id ? " active" : ""}" data-plan-select="${esc(p.id)}">${esc(p.title)} · ${esc(p.duration)}</button>`
-          ).join("")}
+        <div class="row-between">
+          <div class="filter-bar">
+            ${DATA.STUDY_PLANS.map(
+              (p) =>
+                `<button class="chip${p.id === plan.id ? " active" : ""}" data-plan-select="${esc(p.id)}">${esc(p.title)}</button>`
+            ).join("")}
+          </div>
+          <span class="mono xs muted">${done}/${plan.steps.length} · ${esc(plan.duration)}</span>
         </div>
 
-        <section class="panel stack" style="gap:10px;">
-          <div class="row-between">
-            <div>
-              <h2>${esc(plan.title)}</h2>
-              <p class="small muted">${esc(plan.summary)}</p>
-            </div>
-            <span class="mono small">${done}/${plan.steps.length} · ${pct}%</span>
-          </div>
-          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-        </section>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
 
-        <div class="stack" style="gap:8px;">
+        <div class="stack" style="gap:6px;">
           ${plan.steps
             .map((s) => {
               const checked = !!state.planDone[s.id];
               return `
                 <div class="plan-step${checked ? " done" : ""}">
-                  <label class="check-item${checked ? " done" : ""}" style="flex:1;">
-                    <input type="checkbox" data-plan-step="${esc(s.id)}" ${checked ? "checked" : ""} />
-                    <span>
-                      <strong>${esc(s.title)}</strong>
-                      <span class="small muted" style="display:block;">${esc(s.desc)}</span>
-                    </span>
-                  </label>
-                  <button class="btn btn-sm" data-jump-tab="${esc(s.tab)}" data-jump-topic="${esc(s.topicId || "")}">Відкрити</button>
+                  <input type="checkbox" data-plan-step="${esc(s.id)}" ${checked ? "checked" : ""} aria-label="${esc(s.title)}" style="accent-color:var(--accent); width:16px; height:16px; cursor:pointer;" />
+                  <button class="step-link" data-jump-tab="${esc(s.tab)}" data-jump-topic="${esc(s.topicId || "")}">
+                    <span>${esc(s.title)}</span>
+                    <span class="arrow">→</span>
+                  </button>
                 </div>
               `;
             })
@@ -462,11 +409,8 @@
         return `
           <article class="panel note-prose">
             <div class="row-between">
-              <div>
-                <div class="xs muted mono">${esc(n.topicId)} · ${esc(n.caseRef || "")} · ${esc(n.source)}</div>
-                <h2 style="margin-top:2px;">${esc(n.title)}</h2>
-              </div>
-              <button class="btn btn-sm" data-jump-tab="tests" data-jump-topic="${esc(n.topicId)}">Тести →</button>
+              <h2>${esc(n.title)}</h2>
+              <span class="xs muted mono">${esc(n.source)}</span>
             </div>
             <p>${renderInline(n.summary)}</p>
             <ul class="note-list">
@@ -526,8 +470,8 @@
             return `
               <article class="panel stack" style="gap:10px;">
                 <div class="row-between">
-                  <div>
-                    <span class="xs muted mono">${esc(r.topicId)} · ${esc(r.source)}</span>
+                  <div class="row" style="gap:8px;">
+                    <span class="xs muted mono">${esc(r.topicId)}</span>
                     <h3>${esc(r.title)}</h3>
                   </div>
                   ${res ? `<span class="pill ${res === "ok" ? "pill-ok" : "pill-err"}">${res === "ok" ? "знаю" : "повторити"}</span>` : ""}
@@ -548,7 +492,7 @@
                           : ""
                       }
                     `
-                    : `<div><button class="btn btn-sm btn-primary" data-rule-reveal="${esc(r.id)}">Показати правило</button></div>`
+                    : `<div><button class="btn btn-sm btn-primary" data-rule-reveal="${esc(r.id)}">Показати</button></div>`
                 }
               </article>
             `;
@@ -626,62 +570,50 @@
             return `
               <article class="mcq-card">
                 <div class="row-between">
-                  <div class="row" style="gap:6px;">
-                    <span class="pill pill-accent">${esc(q.topicId)}</span>
-                    ${q.caseRef ? `<span class="case-pill${isDiagCase(q.caseRef) ? " is-diag" : ""}">${esc(q.caseRef)}</span>` : ""}
-                    ${q.multi ? `<span class="pill">multi</span>` : ""}
-                  </div>
+                  <span class="xs muted mono">${esc(q.topicId)}</span>
                   ${
                     res
                       ? `<span class="pill ${res === "ok" ? "pill-ok" : res === "no_why" ? "pill-warn" : "pill-err"}">${
-                          res === "ok" ? "вірно" : res === "no_why" ? "без пояснення (0)" : "помилка"
+                          res === "ok" ? "вірно" : res === "no_why" ? "без пояснення" : "помилка"
                         }</span>`
                       : ""
                   }
                 </div>
-                <div class="mcq-prompt">${renderInline(q.prompt)}</div>
+                <div class="mcq-prompt">${renderInline(q.prompt)}${q.multi ? ` <span class="xs muted">(кілька)</span>` : ""}</div>
                 ${q.code ? renderCode(q.code) : ""}
                 <div class="opts">${optsHtml}</div>
-                <div class="row-between">
-                  <div class="row">
-                    ${
-                      !isSub
-                        ? q.multi
-                          ? `<button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${sel.length ? "" : "disabled"}>Перевірити</button>`
-                          : `<span class="xs muted">Клік одразу перевіряє</span>`
-                        : `<button class="btn btn-sm" data-mcq-reset="${esc(q.id)}">Скинути</button>
-                           ${
-                             isCorrectAll
-                               ? `<button class="btn btn-sm ${res === "no_why" ? "btn-warn" : ""}" data-mcq-nowhy="${esc(q.id)}">Без пояснення (0)</button>`
-                               : ""
-                           }`
-                    }
-                  </div>
-                  <span class="xs muted mono">${esc(q.source)}</span>
-                </div>
                 ${
-                  isSub
-                    ? `
-                  <div class="explain-box">
-                    <div><strong>Чому:</strong> ${renderInline(q.why)}</div>
-                    <div class="pitfall"><strong>Пастка:</strong> ${renderInline(q.pitfall)}</div>
-                  </div>`
+                  !isSub && q.multi
+                    ? `<div class="row"><button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${sel.length ? "" : "disabled"}>Перевірити</button></div>`
+                    : isSub
+                    ? `<div class="row-between">
+                        <div class="row">
+                          <button class="btn btn-sm btn-ghost" data-mcq-reset="${esc(q.id)}">Скинути</button>
+                          ${
+                            isCorrectAll
+                              ? `<button class="btn btn-sm ${res === "no_why" ? "btn-warn" : "btn-ghost"}" data-mcq-nowhy="${esc(q.id)}">Без пояснення</button>`
+                              : ""
+                          }
+                        </div>
+                        <span class="xs muted mono">${esc(q.source)}</span>
+                      </div>
+                      <div class="explain-box">
+                        <div><strong>Чому:</strong> ${renderInline(q.why)}</div>
+                        <div class="pitfall"><strong>Пастка:</strong> ${renderInline(q.pitfall)}</div>
+                      </div>`
                     : ""
                 }
               </article>
             `;
           })
           .join("")
-      : `<div class="panel small muted">Питань за таким фільтром немає.</div>`;
+      : `<div class="panel small muted">Питань немає.</div>`;
 
     return `
       <div class="stack">
         <div class="row-between">
           <div class="filter-bar">${topicChips}</div>
-          <div class="filter-bar">
-            ${statusChips}
-            <button class="btn btn-sm" data-test-shuffle="1">Перемішати</button>
-          </div>
+          <div class="filter-bar">${statusChips}</div>
         </div>
         <div class="stack">${cards}</div>
       </div>
@@ -696,8 +628,8 @@
     const key = `${problem.genId}:${problem.seed}`;
     const res = state.tracerResults[key];
 
-    const genChips = GEN.GENERATORS.map(
-      (g) => `<button class="chip${g.id === gen.id ? " active" : ""}" data-tracer-gen="${esc(g.id)}">${esc(g.topicId)} · ${esc(g.id)}</button>`
+    const opts = GEN.GENERATORS.map(
+      (g) => `<option value="${esc(g.id)}"${g.id === gen.id ? " selected" : ""}>${esc(g.title)}</option>`
     ).join("");
 
     const tableHtml =
@@ -710,40 +642,31 @@
 
     return `
       <div class="stack">
-        <div class="filter-bar">${genChips}</div>
+        <div class="row-between">
+          <select id="tracer-select" class="tracer-select" aria-label="Генератор">${opts}</select>
+          <div class="row" style="gap:6px;">
+            <input class="seed-input" type="number" min="1" max="999999" id="seed-input" value="${problem.seed}" aria-label="Seed" />
+            <button class="btn btn-sm" data-tracer-rand="1">Новий</button>
+          </div>
+        </div>
 
         <section class="panel stack" style="gap:12px;">
           <div class="row-between">
-            <div>
-              <span class="xs muted mono">${esc(problem.topicId)} · ${esc(problem.caseRef)} · seed ${problem.seed}</span>
-              <h2>${esc(problem.title)}</h2>
-            </div>
-            <div class="row" style="gap:6px;">
-              <button class="btn btn-sm" data-tracer-step="-1">−1</button>
-              <input class="seed-input" type="number" min="1" max="999999" id="seed-input" value="${problem.seed}" aria-label="Seed" />
-              <button class="btn btn-sm" data-tracer-step="1">+1</button>
-              <button class="btn btn-sm" data-tracer-rand="1">Випадковий</button>
-            </div>
+            <h2>${esc(problem.title)}</h2>
+            ${res ? `<span class="pill ${res === "ok" ? "pill-ok" : "pill-err"}">${res === "ok" ? "вірно" : "помилка"}</span>` : ""}
           </div>
 
           <p class="small">${renderInline(problem.prompt)}</p>
           ${renderCode(problem.code)}
 
-          <div>
-            <textarea id="tracer-draft" placeholder="Чернетка розв’язку (необов’язково)...">${esc(tracerState.draft)}</textarea>
-          </div>
-
-          <div class="row-between">
-            <div class="row">
-              <button class="btn btn-sm btn-primary" data-tracer-toggle="1">${tracerState.revealed ? "Сховати розв’язок" : "Показати розв’язок"}</button>
-              ${
-                tracerState.revealed
-                  ? `<button class="btn btn-sm btn-ok" data-tracer-grade="ok">Вірно</button>
-                     <button class="btn btn-sm btn-err" data-tracer-grade="err">Помилка</button>`
-                  : ""
-              }
-            </div>
-            ${res ? `<span class="pill ${res === "ok" ? "pill-ok" : "pill-err"}">${res === "ok" ? "зараховано" : "у помилках"}</span>` : ""}
+          <div class="row">
+            <button class="btn btn-sm btn-primary" data-tracer-toggle="1">${tracerState.revealed ? "Сховати" : "Показати розв’язок"}</button>
+            ${
+              tracerState.revealed
+                ? `<button class="btn btn-sm btn-ok" data-tracer-grade="ok">Вірно</button>
+                   <button class="btn btn-sm btn-err" data-tracer-grade="err">Помилка</button>`
+                : ""
+            }
           </div>
 
           ${
@@ -898,10 +821,10 @@
                 : ""
             }
             <div class="rubric-btns">
-              <button class="btn btn-sm ${sc === it.max ? "btn-ok" : ""}" data-exam-score="${esc(it.key)}" data-val="${it.max}">+ пояснення (+${it.max})</button>
-              <button class="btn btn-sm ${sc === half ? "btn-warn" : ""}" data-exam-score="${esc(it.key)}" data-val="${half}">Частково (+${half})</button>
-              <button class="btn btn-sm ${sc === 0 ? "is-active" : ""}" data-exam-score="${esc(it.key)}" data-val="0">Пропуск (0)</button>
-              <button class="btn btn-sm ${sc === pen ? "btn-err" : ""}" data-exam-score="${esc(it.key)}" data-val="${pen}">Базова помилка (${pen})</button>
+              <button class="btn btn-sm ${sc === it.max ? "btn-ok" : ""}" data-exam-score="${esc(it.key)}" data-val="${it.max}">+${it.max}</button>
+              <button class="btn btn-sm ${sc === half ? "btn-warn" : ""}" data-exam-score="${esc(it.key)}" data-val="${half}">+${half}</button>
+              <button class="btn btn-sm ${sc === 0 ? "is-active" : ""}" data-exam-score="${esc(it.key)}" data-val="0">0</button>
+              <button class="btn btn-sm ${sc === pen ? "btn-err" : ""}" data-exam-score="${esc(it.key)}" data-val="${pen}">${pen}</button>
             </div>
           </article>
         `;
@@ -913,15 +836,14 @@
         <div class="exam-bar">
           <div class="row-between">
             <div class="row">
-              <span class="mono" id="exam-timer" style="font-size:1.15rem; font-weight:500;">${formatDuration(mockState.timerSec)}</span>
+              <span class="mono" id="exam-timer" style="font-size:1.1rem; font-weight:500;">${formatDuration(mockState.timerSec)}</span>
               ${durBtns}
               <button class="btn btn-sm" data-exam-timer="toggle">${mockState.timerRunning ? "Пауза" : "Старт"}</button>
-              <button class="btn btn-sm" data-exam-timer="reset">Скинути</button>
             </div>
             <div class="row">
-              <span class="mono small">Бал: <strong>${total > 0 ? "+" : ""}${total}</strong> / [${tk.minSum}…+${tk.maxSum}]</span>
-              <button class="btn btn-sm" data-exam-new="1">Новий варіант</button>
-              <button class="btn btn-sm btn-primary" data-exam-finish="1" ${gradedCount === 0 ? "disabled" : ""}>Зберегти спробу</button>
+              <span class="mono small"><strong>${total > 0 ? "+" : ""}${total}</strong> / [${tk.minSum}…+${tk.maxSum}]</span>
+              <button class="btn btn-sm" data-exam-new="1">Новий</button>
+              <button class="btn btn-sm btn-primary" data-exam-finish="1" ${gradedCount === 0 ? "disabled" : ""}>Зберегти</button>
             </div>
           </div>
         </div>
@@ -1075,6 +997,14 @@
 
   function bindTabControls(tab) {
     if (tab === "tracer") {
+      const selEl = document.getElementById("tracer-select");
+      if (selEl) {
+        selEl.addEventListener("change", () => {
+          tracerState.genId = selEl.value;
+          tracerState.revealed = false;
+          render();
+        });
+      }
       const seedEl = document.getElementById("seed-input");
       if (seedEl) {
         seedEl.addEventListener("change", () => {
@@ -1082,12 +1012,6 @@
           tracerState.seed = val;
           tracerState.revealed = false;
           render();
-        });
-      }
-      const draftEl = document.getElementById("tracer-draft");
-      if (draftEl) {
-        draftEl.addEventListener("input", () => {
-          tracerState.draft = draftEl.value;
         });
       }
     }
