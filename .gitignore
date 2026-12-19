@@ -1,0 +1,21 @@
+# Raw course slides, quizzes & documents (never commit copyrighted PDFs/PPTX/scans)
+*.pdf
+*.pptx
+*.ppt
+*.docx
+*.png
+*.jpg
+raw/
+tools/out/
+
+# C++ compiler / sanitizer verification artifacts
+*.o
+*.out
+*.dSYM/
+verify/tmp/
+
+# OS & Python artifacts
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
