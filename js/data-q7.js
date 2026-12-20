@@ -17,10 +17,13 @@
           heading: "1. Чому observer залишається живим після std::move(u)",
           text:
             "Уяви, що `18` лежить у коробці на складі (у купі), а `u` — це ключ від складу. Рядок `int* observer = u.get();` просто записує адресу складу на листочок. Коли ти робиш `auto moved = std::move(u);`, ти **передаєш ключ** іншій людині (`u` стає `nullptr`), але сам склад і число `18` **нікуди не переїхали**! Тому `*observer` і далі показує `18` і є повністю валідним, поки живий `moved`.",
-          code: `auto u = std::make_unique<int>(18);
+          code: `auto u = std::make_unique<int>(18); // sizeof(u) == sizeof(int*)
 int* observer = u.get();    // адреса в купі (без володіння)
 auto moved = std::move(u);  // u == nullptr, moved володіє 18
-// *observer == 18 — ВАЛІДНО! Не роби delete observer!`,
+// *observer == 18 — ВАЛІДНО! Не роби delete observer!
+// Конвенція передачі:
+//   void sink(std::unique_ptr<T> p)  → передати володіння (через std::move)
+//   void read(const T& x)            → просто прочитати (без володіння!)`,
           note: "Пам’ятай різницю методів: `get()` — просто підглянути адресу, `release()` — віддати сирий вказівник БЕЗ `delete`, `reset()` — видалити об’єкт і стати `nullptr`."
         }
       ],
@@ -60,11 +63,12 @@ int main() {
           heading: "1. Коли вмирає об’єкт, а коли — контрольний блок",
           text:
             "Об’єкт `T` знищується одразу, щойно `strong` впаде до **0** (навіть якщо ще існують `weak_ptr`!). А сам контрольний блок звільняється, коли `strong == 0` **і** `weak == 0`. `std::make_shared<T>(...)` виділяє об’єкт і блок одним шматком пам’яті — швидше, але пам’ять уся повернеться лише після смерті останнього `weak_ptr`. І ніколи не створюй два незалежні `shared_ptr` із одного сирого `T*` — буде два блоки й **double free**!",
-          code: `auto s = std::make_shared<int>(9);
-std::weak_ptr<int> w = s;  // strong=1, weak=1
-auto t = s;                // strong=2, weak=1
-s.reset();                 // strong=1 → об’єкт живий, w.lock() непорожній
-t.reset();                 // strong=0 → об’єкт знищено, w.lock() порожній`,
+          code: `auto p1 = std::make_shared<int>(9); // strong=1
+auto p2 = p1;                       // strong=2
+std::weak_ptr<int> w = p1;          // strong=2 (weak_ptr НЕ входить у use_count!)
+auto p3 = w.lock();                 // strong=3 (lock створює тимчасовий shared_ptr!)
+p1.reset();                         // strong=2 → об’єкт живий
+// p1.use_count() після p3 == 3!`,
           note: "Щоб отримати доступ через `weak_ptr`, завжди пиши `if (auto p = w.lock()) { ... }`."
         },
         {
@@ -72,7 +76,8 @@ t.reset();                 // strong=0 → об’єкт знищено, w.lock(
           text:
             "Якщо об’єкт `A` тримає `shared_ptr<B>`, а `B` у відповідь тримає `shared_ptr<A>`, то при виході з функції їхні лічильники впадуть з `2` до **`1`**, а не до `0`! Обидва тримають одне одного — деструктори ніколи не викличуться (**витік пам’яті**). Щоб розірвати цикл, одне зі зворотних посилань замінюють на **`std::weak_ptr`** (він не додає +1 до `strong`).",
           code: `struct A;
-struct B { std::weak_ptr<A> parent; }; // weak_ptr розриває цикл!`,
+struct B { std::weak_ptr<A> parent; }; // weak_ptr розриває цикл!
+// Без weak_ptr: a(use=2)↔b(use=2) → локальні зникають → a(use=1)↔b(use=1) → ВИТІК!`,
           note: "`weak_ptr` не має `if (w)` чи `w.get()` — користуйся `w.lock()` і `w.expired()`."
         }
       ],
