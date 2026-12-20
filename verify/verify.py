@@ -124,8 +124,15 @@ def verify_bank(data):
 
     for n in data["notes"]:
         check_katex_balance(n.get("summary", ""), f"{n['id']}.summary", errors)
-        for idx, pt in enumerate(n.get("points", [])):
+        sections = n.get("sections", [])
+        points = n.get("points", [])
+        if not sections and not points:
+            errors.append(f"{n['id']}: missing both sections and points")
+        for idx, pt in enumerate(points):
             check_katex_balance(pt, f"{n['id']}.points[{idx}]", errors)
+        for idx, sec in enumerate(sections):
+            check_katex_balance(sec.get("text", ""), f"{n['id']}.sections[{idx}].text", errors)
+            check_katex_balance(sec.get("note", ""), f"{n['id']}.sections[{idx}].note", errors)
         if not n.get("pitfalls"):
             errors.append(f"{n['id']}: missing pitfalls")
 

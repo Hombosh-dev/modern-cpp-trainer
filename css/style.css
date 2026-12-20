@@ -719,7 +719,33 @@ select:focus {
   max-width: 72ch;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  line-height: 1.68;
+}
+
+.note-sec {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-sec h3 {
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.note-sec p {
+  font-size: 0.93rem;
+  white-space: pre-line;
+}
+
+.note-takeaway {
+  font-size: 0.87rem;
+  color: var(--accent-text);
+  border-left: 2px solid var(--accent-border);
+  padding-left: 10px;
 }
 
 .note-list {

@@ -11,14 +11,27 @@
       caseRef: "",
       title: "Володіючі словникові типи: tuple, optional, variant, any, expected",
       summary:
-        "Словникові типи (vocabulary types) стандартної бібліотеки явно виражають намір в інтерфейсах функцій без сирих вказівників, `out`-параметрів чи кодів помилок у `int`.",
-      points: [
-        "`std::tuple<Ts...>` (C++11): фіксований гетерогенний набір значень (`std::get<0>(t)`, structured bindings `auto [a, b] = t;`).",
-        "`std::optional<T>` (C++17): значення або «порожньо» (`std::nullopt`). Зберігає `T` **на стеку** у вирівняному буфері `alignas(T) std::byte storage[sizeof(T)]` + `bool engaged_` — без heap-алокації і без вимоги `T()`!",
-        "`my_optional::emplace`: `reset(); new (storage_) T(x); engaged_ = true;` — **безпечний до виключень**: якщо `T(x)` кине, попередній об’єкт уже знищено, `engaged_` лишається `false` (valid empty state!).",
-        "`std::variant<Ts...>` (C++17): типобезпечний tagged union (рівно один тип зі списку, `sizeof ≈ max(Ts) + tag`). Доступ через `std::get<T>(v)` (кидає `std::bad_variant_access`) або `std::visit`.",
-        "`std::any` (C++17): type-erased контейнер одного довільного copy-constructible значення (може алокувати на купі для великих типів).",
-        "`std::expected<T, E>` (C++23, оглядово): або успішний результат `T`, або типізована помилка `E` — заміна пари `optional` + код помилки."
+        "Словникові типи (vocabulary types) допомагають чесно описати в сигнатурі функції, що саме вона повертає — без «магічних» значень типу `-1`, сирих `nullptr` чи `out`-параметрів.",
+      sections: [
+        {
+          heading: "1. Що обрати: коротке порівняння",
+          text:
+            "`std::tuple<int, char>` — фіксована зв’язка кількох значень різних типів (розпаковується через `auto [a, b] = t;`). `std::optional<T>` — або є значення `T`, або «нічого» (`std::nullopt`). `std::variant<A, B, C>` — **рівно одне** значення зі списку відомих типів (безпечна заміна `union`, індексація з `0`). `std::any` — коробка для одного довільного копійованого типу (коли типи наперед невідомі; може алокувати на купі). `std::expected<T, E>` (C++23, оглядово) — або результат `T`, або структурована помилка `E`.",
+          code: `std::tuple<int, char> t{3, 'A'};
+auto [num, ch] = t;                    // num=3, ch='A'
+std::optional<int> o;                  // порожній → o.value_or(9) == 9
+std::variant<int, double> v = 2.5;     // v.index() == 1`,
+          note: "Якщо набір можливих типів відомий під час компіляції, бери `variant`, а не `any`."
+        },
+        {
+          heading: "2. Як влаштований optional і чому emplace безпечний",
+          text:
+            "`std::optional<T>` **не** виділяє пам’ять у купі й **не** вимагає конструктора за замовчуванням `T()`. Усередині нього просто лежить «сирий» вирівняний масив байтів `alignas(T) std::byte storage[sizeof(T)]` і прапорець `bool engaged_ = false;`. Якщо в `emplace(x)` написати `reset(); new (storage_) T(x); engaged_ = true;` і конструктор `T(x)` кине виключення — старий об’єкт уже знищено, `engaged_` досі `false`, отже обгортка залишилася в **безпечному порожньому стані**!",
+          code: `void reset() noexcept {
+  if (engaged_) { std::destroy_at(ptr()); engaged_ = false; }
+}`,
+          note: "На порожньому `optional`: `o.value()` кидає `std::bad_optional_access`, а `*o` — це UB."
+        }
       ],
       codeExample: `#include <iostream>
 #include <optional>
@@ -53,11 +66,17 @@ int main() {
       caseRef: "",
       title: "Неволодіючі подання (views): string_view, span, mdspan",
       summary:
-        "View-типи — це легкі неволодіючі обгортки (вказівник + розмір), які передаються **за значенням** і не копіюють дані. Головний ризик — **dangling view**, коли базовий буфер знищено або релоковано.",
-      points: [
-        "`std::string_view` (C++17): `(const char*, size_t)` — zero-copy читання рядків і підрядків. **НЕ гарантує `'\0'` у кінці** (після `remove_suffix` чи `substr`)!",
-        "`std::span<T>` (C++20): `(T*, size_t)` — неволодіючий зріз будь-якої неперервної послідовності (`vector`, `array`, C-масив).",
-        "`std::mdspan` (C++23, оглядово): багатовимірне неволодіюче подання над 1D неперервним буфером із layout (row-major / column-major) та extents."
+        "На відміну від `optional`, **view-типи** НЕ володіють даними й нічого не копіюють — це просто пара `(вказівник, розмір)`. Вони супершвидкі, тому їх передають **за значенням**, але вони небезпечні, якщо оригінальний буфер уже знищено (**dangling view**).",
+      sections: [
+        {
+          heading: "1. Два ризики string_view та де працює span / mdspan",
+          text:
+            "`std::string_view` дивиться на чужий рядок без копіювання. Але після `remove_suffix` або `substr` у кінці **не гарантується `'\0'`**, тож передавати `sv.data()` у C-функції небезпечно! `std::span<T>` (C++20) — такий самий «погляд» для будь-якої **неперервної** послідовності (`vector`, `array`, C-масив; `list` і `deque` не підійдуть!). А `std::mdspan` (C++23, оглядово) дозволяє дивитися на 1D-масив як на 2D/3D-матрицю без копіювання.",
+          code: `std::string_view sv = "hello";
+sv.remove_suffix(2);  // sv == "hel", але за кінцем НЕ '\\0'!
+// std::string_view bad() { std::string s = "hi"; return s; } // DANGLING!`,
+          note: "Перевіряй себе просто: хто володіє пам’яттю, на яку дивиться мій `string_view` чи `span`?"
+        }
       ],
       codeExample: `#include <array>
 #include <iostream>

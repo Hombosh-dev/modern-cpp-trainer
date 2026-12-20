@@ -185,7 +185,9 @@
         if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
           return `<code class="inline-code">${esc(part.slice(1, -1))}</code>`;
         }
-        return esc(part).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        return esc(part)
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*([^*]+)\*/g, "<em>$1</em>");
       })
       .join("");
   }
@@ -413,10 +415,28 @@
               <span class="xs muted mono">${esc(n.source)}</span>
             </div>
             <p>${renderInline(n.summary)}</p>
-            <ul class="note-list">
-              ${n.points.map((pt) => `<li>${renderInline(pt)}</li>`).join("")}
-            </ul>
-            ${n.codeExample ? renderCode(n.codeExample) : ""}
+            ${
+              n.sections?.length
+                ? n.sections
+                    .map(
+                      (sec) => `
+                  <div class="note-sec">
+                    <h3>${esc(sec.heading)}</h3>
+                    <p>${renderInline(sec.text)}</p>
+                    ${sec.code ? renderCode(sec.code) : ""}
+                    ${sec.note ? `<p class="note-takeaway">${renderInline(sec.note)}</p>` : ""}
+                  </div>`
+                    )
+                    .join("")
+                : `<ul class="note-list">
+                    ${n.points.map((pt) => `<li>${renderInline(pt)}</li>`).join("")}
+                  </ul>`
+            }
+            ${
+              n.codeExample
+                ? `${n.sections?.length ? `<div class="xs muted mono" style="padding-top:6px;">ПОВНИЙ ПРИКЛАД</div>` : ""}${renderCode(n.codeExample)}`
+                : ""
+            }
             ${
               n.pitfalls?.length
                 ? `<div class="stack" style="gap:6px;">

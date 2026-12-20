@@ -11,12 +11,35 @@
       caseRef: "q3_concepts",
       title: "Концепції та вирази requires (C++20)",
       summary:
-        "Концепція (`concept`) — це іменований compile-time предикат на параметрах шаблону, який явно фіксує вимоги до типів замість неявного SFINAE. Ключове слово `requires` буває у двох ролях: **requires-clause** (обмеження) і **requires-expression** (перевірка синтаксичної коректності).",
-      points: [
-        "Чотири види вимог усередині `requires (T x) { ... }`: проста (`x.clear();`), типова (`typename T::value_type;`), складена (`{ x.size() } -> std::convertible_to<std::size_t>;`) і вкладена (`requires sizeof(T) >= 4;`).",
-        "Складена вимога `{ expr } -> Concept;` підставляє `decltype((expr))` першим аргументом у `Concept` — тому `-> std::same_as<int>` перевіряє і категорію значення!",
-        "Заборонено плутати `requires requires (T x) { ... }`: перший `requires` — це clause, другий — expression.",
-        "4 способи застосувати концепцію: `template<C T>`, `template<class T> requires C<T>`, `void f(C auto x)`, і trailing `requires` після списку параметрів."
+        "Раніше, якщо ти передав у шаблон невідповідний тип, компілятор викидав кілометрові помилки десь глибоко всередині коду. **Концепція (`concept`)** — це іменована перевірка під час компіляції, яка одразу описує: «цей шаблон приймає лише типи, що вміють робити ось це».",
+      sections: [
+        {
+          heading: "1. Дві ролі слова requires",
+          text:
+            "Слово `requires` у C++20 буває у двох різних місцях. **Requires-clause** стоїть після `template<...>` або після списку параметрів функції й просто каже: «цей шаблон доступний, якщо умова праворуч істинна». **Requires-expression** виглядає як `requires(T& x) { ... }` і перевіряє, чи **взагалі компілюються** перелічені операції для типу `T`. Коли обидва стоять підряд (`requires requires`), це валідно, хоча краще винести умову в іменований `concept`.",
+          code: `template <class T>
+concept Clearable = requires(T& x) {
+  x.clear(); // чи скомпілюється виклик clear() на не-const об’єкті?
+};
+
+template <Clearable T>
+void wipe(T& c) { c.clear(); }`,
+          note: "Зверни увагу на `T& x` (не `const T& x`): метод `clear()` змінює контейнер, тому на `const`-об’єкті перевірка дасть `false`!"
+        },
+        {
+          heading: "2. Найголовніша пастка: проста vs вкладена вимога",
+          text:
+            "Усередині `requires { ... }` є 4 види вимог: **проста** (`x.clear();` — перевіряє лише синтаксис), **типова** (`typename T::value_type;` — чи існує тип), **складена** (`{ x.size() } -> std::convertible_to<std::size_t>;` — синтаксис + обмеження типу результату через **концепцію**) і **вкладена** (`requires умова;` — перевіряє, що значення умови саме `true`). Якщо написати `std::is_integral_v<T>;` без внутрішнього `requires`, перевірка буде **завжди істинною**, навіть для `double`, бо сам вираз компілюється!",
+          code: `// ПОГАНО: true навіть для double!
+template <class T> concept Bad  = requires { std::is_integral_v<T>; };
+// ДОБРЕ: перевіряє саме булеве значення true
+template <class T> concept Good = requires { requires std::is_integral_v<T>; };
+// Складена: праворуч від -> МОЖЕ БУТИ ЛИШЕ КОНЦЕПЦІЯ (не тип!)
+template <class T> concept Sized = requires(const T& x) {
+  { x.size() } -> std::convertible_to<std::size_t>;
+};`,
+          note: "Запам’ятай 2 помилки: забути внутрішнє `requires` перед `bool`-умовою і написати `-> std::size_t` замість концепції."
+        }
       ],
       codeExample: `#include <concepts>
 #include <iostream>
@@ -59,12 +82,27 @@ int main() {
       caseRef: "q3_clearable",
       title: "Обмежені перевантаження та subsumption",
       summary:
-        "Обмежений концепцією шаблон завжди має вищий пріоритет за необмежений. Між двома обмеженими перевантаженнями обирається **більш обмежене (more constrained)** — якщо компілятор може довести subsumption (поглинання) після нормалізації на атомарні концепції.",
-      points: [
-        "`C1 && C2` суворіше за `C1`; `C1` суворіше за `C1 || C2`.",
-        "Subsumption працює **лише через іменовані концепції**: сирі булеві вирази `std::is_integral_v<T> && std::is_signed_v<T>` є непрозорими атомами й НЕ поглинають `std::is_integral_v<T>`.",
-        "Якщо обидва перевантаження задоволені, але жодне не поглинає інше — помилка неоднозначності.",
-        "Концепції можна застосовувати до окремих методів класу-шаблону (акуратніша альтернатива лінивим помилкам)."
+        "Якщо для одного й того самого виклику підходять і обмежений концепцією шаблон, і звичайний необмежений — виграє **обмежений**. А коли підходять два обмежені, компілятор намагається довести, який із них **вужчий (subsumption — поглинання)**.",
+      sections: [
+        {
+          heading: "1. Як працює поглинання (subsumption)",
+          text:
+            "Правило логічне й просте: `A && B` вимагає більше, ніж просто `A`, тому `A && B` **поглинає** (перемагає) `A`. А `A` своєю чергою перемагає `A || B`. Наприклад, стандартна `std::signed_integral<T>` усередині визначена як `std::integral<T> && ...`, тож для `-5` виграє саме вона, а не загальніша `std::integral<T>`.",
+          code: `template <class T>                 int pick(T) { return 0; }
+template <std::integral T>         int pick(T) { return 1; }
+template <std::signed_integral T>  int pick(T) { return 2; }
+// pick(1.5) → 0,  pick(5u) → 1,  pick(-5) → 2`,
+          note: "Якщо жодна з двох концепцій не включає іншу — буде помилка неоднозначності (ambiguous overload)."
+        },
+        {
+          heading: "2. Чому сирі type_traits (std::is_*_v) НЕ поглинаються",
+          text:
+            "Компілятор розкладає логічні формули лише для **іменованих концепцій**. Два сирі вирази `std::is_integral_v<T>` та `std::is_integral_v<T> && std::is_signed_v<T>` для нього непрозорі й незрівнянні — тому виклик `f(5)` дасть помилку неоднозначності!",
+          code: `// ПОМИЛКА на f(5): сирі traits не порівнюються через subsumption!
+// requires std::is_integral_v<T>
+// requires (std::is_integral_v<T> && std::is_signed_v<T>)`,
+          note: "Для пакетів аргументів у C++20 використовуй fold expression: `requires (C<Ts> && ...)`."
+        }
       ],
       codeExample: `#include <concepts>
 #include <iostream>
